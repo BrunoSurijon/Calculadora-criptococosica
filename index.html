@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculadora – Score clínico de meningitis criptococósica</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title">Calculadora – Score clínico de meningitis criptococósica</h1>
+    <p class="subtitle">Ingresá los datos y obtené el score: <span class="formula">0.6×ln(antigenemia) + puntos fijos</span></p>
+
+    <div class="grid">
+      <div class="card half">
+        <h2>Datos del paciente</h2>
+        <label for="antigenemia">Antigenemia</label>
+        <input id="antigenemia" type="number" min="0" step="0.01" />
+        <div class="row">
+          <div>
+            <label for="sexo">Sexo</label>
+            <select id="sexo">
+              <option value="masculino">Masculino</option>
+              <option value="femenino">Femenino (+1)</option>
+            </select>
+          </div>
+          <div>
+            <label for="infeco">Infección oportunista</label>
+            <select id="infeco">
+              <option value="no">No</option>
+              <option value="si">Sí (+2)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="cefalea">Cefalea</label>
+            <select id="cefalea">
+              <option value="no">No</option>
+              <option value="si">Sí (+4)</option>
+            </select>
+          </div>
+          <div>
+            <label for="cd480">CD4 ≤ 80</label>
+            <select id="cd480">
+              <option value="no">No</option>
+              <option value="si">Sí (+2)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btns">
+          <button class="primary" id="calcular" type="button">Calcular</button>
+          <button class="ghost" id="limpiar" type="button">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="card half">
+        <h2>Resultado</h2>
+        <div id="error" class="badge err" style="display:none">Ingresá una antigenemia &gt; 0</div>
+        <div id="result" style="display:none">
+          <div class="score" id="scoreOut">0.0</div>
+          <div id="riesgoBadge" class="badge lo">Riesgo bajo</div>
+          <div class="small muted">
+            Cortes: <span class="badge lo">Bajo &lt; 2.76</span> · 
+            <span class="badge warn">Medio 2.76–&lt;5.38</span> · 
+            <span class="badge hi">Alto ≥ 5.38</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CORTE_ALTO = 5.38;
+    const CORTE_MEDIO = 2.76;
+    const SCALE = 0.6;
+    const $ = s => document.querySelector(s);
+
+    function puntosFijos(val, puntos) {
+      return (val === 'si') ? puntos : 0;
+    }
+
+    function calcular() {
+      const ag = parseFloat($('#antigenemia').value);
+      if (!(ag > 0)) {
+        $('#error').style.display = 'inline-flex';
+        $('#result').style.display = 'none';
+        return;
+      }
+      $('#error').style.display = 'none';
+
+      const ln = Math.log(ag);
+      const pAnt = SCALE * ln;
+      const pSexo = ($('#sexo').value === 'femenino') ? 1 : 0;
+      const pInf = puntosFijos($('#infeco').value, 2);
+      const pCef = puntosFijos($('#cefalea').value, 4);
+      const pCd4 = puntosFijos($('#cd480').value, 2);
+      const total = pAnt + pSexo + pInf + pCef + pCd4;
+
+      $('#scoreOut').textContent = total.toFixed(2);
+
+      const badge = $('#riesgoBadge');
+      if (total >= CORTE_ALTO) {
+        badge.textContent = 'Riesgo alto';
+        badge.className = 'badge hi';
+      } else if (total >= CORTE_MEDIO) {
+        badge.textContent = 'Riesgo medio';
+        badge.className = 'badge warn';
+      } else {
+        badge.textContent = 'Riesgo bajo';
+        badge.className = 'badge lo';
+      }
+
+      $('#result').style.display = 'block';
+    }
+
+    function limpiar() {
+      $('#antigenemia').value = '';
+      $('#sexo').value = 'masculino';
+      $('#infeco').value = 'no';
+      $('#cefalea').value = 'no';
+      $('#cd480').value = 'no';
+      $('#result').style.display = 'none';
+      $('#error').style.display = 'none';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      $('#calcular').addEventListener('click', calcular);
+      $('#limpiar').addEventListener('click', limpiar);
+    });
+  </script>
+</body>
+</html>
